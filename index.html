@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ranDungeon</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <h1>ran<span>Dungeon</span></h1>
+      <p id="subtitulo" class="subtitulo">Processo seletivo</p>
+    </div>
+    <button id="novo-jogo" class="botao-link" type="button">Novo jogo</button>
+  </header>
+
+  <main class="jogo">
+    <section class="palco" aria-label="Jogo">
+      <div id="combate" class="combate" hidden></div>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="acoes" class="acoes"></div>
+    </section>
+
+    <aside id="ficha" class="ficha" aria-label="Ficha do funcionário"></aside>
+  </main>
+
+  <noscript>Este jogo precisa de JavaScript.</noscript>
+</body>
+</html>

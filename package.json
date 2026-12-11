@@ -1,0 +1,15 @@
+{
+  "name": "randungeon-web",
+  "version": "1.0.0",
+  "description": "ranDungeon: RPG de limpeza de Dungeons para o navegador",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "simular": "node scripts/simular.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
