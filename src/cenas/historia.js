@@ -1,5 +1,5 @@
 // Falas da história: tutorial, a chegada na DGClean e os finais.
-import { ARMAS_INICIAIS, COLETE_INICIAL, HABILIDADES, HEROI } from '../dados.js'
+import { ARMAS_INICIAIS, COLETE_INICIAL, COMBATE, HABILIDADES, HEROI } from '../dados.js'
 import { Heroi } from '../entidades.js'
 
 export async function tutorial(ui) {
@@ -40,9 +40,11 @@ export async function chegada(ui) {
   heroi.ganharPocoes(HEROI.pocoesIniciais)
   ui.definirHeroi(heroi)
 
-  await bob(`Tome aqui ${HEROI.pocoesIniciais} poções. Cada uma recupera 50 de vida, mas só funcionam dentro da Dungeon. Baús e a loja têm mais.`)
+  await bob(`Tome aqui ${HEROI.pocoesIniciais} poções. Cada uma recupera ${COMBATE.curaPocao} de vida, mas só funcionam dentro da Dungeon. Baús e a loja têm mais.`)
   await bob('Ao lado está sua ficha de funcionário, ela se atualiza sozinha.')
-  await bob('Uma dica: antes de cada turno você vê o que o monstro pretende fazer. Defender um ataque reduz o dano e contra-ataca!')
+  await bob('Lá dentro você anda pelo mapa com as setas (ou WASD). Para atacar um monstro, ande na direção dele.')
+  await bob('Monstro ao seu lado mostra o que vai fazer: ! vai atacar, ◆ vai se defender. Defender (Espaço) um ataque reduz o dano e contra-ataca!')
+  await bob('Cuidado com armadilhas escondidas. E a saída (>) só abre depois que o chefe cair.')
   await bob('Agora, ao Simulador! O nível dele é baixo, fique tranquilo(a).')
   return heroi
 }

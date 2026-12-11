@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { criarAleatorio } from '../src/aleatorio.js'
-import { ACAO, INTENCAO, resolverTurno } from '../src/combate.js'
+import { INTENCAO, heroiAtaca, monstroAtaca } from '../src/combate.js'
 import { ARMAS_INICIAIS, COMBATE, ARMAS_LOJA, COLETE_INICIAL, COLETES_LOJA, DUNGEON, PRECOS } from '../src/dados.js'
 import { gerarDungeon } from '../src/dungeon.js'
 import { Heroi, Monstro } from '../src/entidades.js'
@@ -39,10 +39,17 @@ test('poção cura até o máximo e não é gasta com vida cheia', () => {
   assert.equal(h.pocoes, 1)
 })
 
+// Um turno "à moda antiga": o herói age (atacar ou defender) e o monstro cumpre a intenção.
+function turno(h, m, acao, intencao, aleatorio = semSorte) {
+  m.intencao = intencao
+  if (acao === 'atacar') heroiAtaca(h, m, aleatorio, () => {})
+  if (m.vivo) monstroAtaca(m, h, acao === 'defender', aleatorio, () => {})
+}
+
 test('atacar um monstro que ataca: os dois sofrem dano cheio', () => {
   const h = novoHeroi(LONGA)
   const m = novoMonstro()
-  resolverTurno(h, m, ACAO.ATACAR, INTENCAO.ATAQUE, semSorte)
+  turno(h, m, 'atacar', INTENCAO.ATAQUE)
   assert.equal(m.vida, 100 - 26)
   assert.equal(h.vida, 150 - 20)
 })
@@ -50,7 +57,7 @@ test('atacar um monstro que ataca: os dois sofrem dano cheio', () => {
 test('monstro defendendo sofre só 25% e não ataca', () => {
   const h = novoHeroi(LONGA)
   const m = novoMonstro()
-  resolverTurno(h, m, ACAO.ATACAR, INTENCAO.DEFESA, semSorte)
+  turno(h, m, 'atacar', INTENCAO.DEFESA)
   assert.equal(m.vida, 100 - Math.round(26 * 0.25))
   assert.equal(h.vida, 150)
 })
@@ -58,7 +65,7 @@ test('monstro defendendo sofre só 25% e não ataca', () => {
 test('defender reduz o dano a 25% e contra-ataca com 50%', () => {
   const h = novoHeroi(LONGA)
   const m = novoMonstro()
-  resolverTurno(h, m, ACAO.DEFENDER, INTENCAO.ATAQUE, semSorte)
+  turno(h, m, 'defender', INTENCAO.ATAQUE)
   assert.equal(h.vida, 150 - 5)
   assert.equal(m.vida, 100 - 13)
 })
@@ -66,13 +73,13 @@ test('defender reduz o dano a 25% e contra-ataca com 50%', () => {
 test('golpe pesado do chefe causa dano dobrado', () => {
   const h = novoHeroi(LONGA)
   const m = novoMonstro({ chefe: true })
-  resolverTurno(h, m, ACAO.DEFENDER, INTENCAO.GOLPE_PESADO, semSorte)
+  turno(h, m, 'defender', INTENCAO.GOLPE_PESADO)
   assert.equal(h.vida, 150 - 10)
 })
 
 test('Espada e Escudo reduz o dano recebido', () => {
   const h = novoHeroi(ESCUDO)
-  resolverTurno(h, novoMonstro(), ACAO.ATACAR, INTENCAO.ATAQUE, semSorte)
+  turno(h, novoMonstro(), 'atacar', INTENCAO.ATAQUE)
   assert.equal(h.vida, 150 - Math.round(20 * COMBATE.reducaoEscudo))
 })
 
@@ -80,29 +87,21 @@ test('Adaga pode dar golpe duplo e Espada Longa pode dar crítico', () => {
   const sorte = { ...semSorte, chance: () => true }
   const adaga = novoHeroi(ADAGA)
   const m1 = novoMonstro()
-  resolverTurno(adaga, m1, ACAO.ATACAR, INTENCAO.DEFESA, sorte)
+  turno(adaga, m1, 'atacar', INTENCAO.DEFESA, sorte)
   assert.equal(m1.vida, 100 - 2 * Math.round(adaga.ataque * 0.25))
 
   const longa = novoHeroi(LONGA)
   const m2 = novoMonstro()
-  resolverTurno(longa, m2, ACAO.ATACAR, INTENCAO.DEFESA, sorte)
+  turno(longa, m2, 'atacar', INTENCAO.DEFESA, sorte)
   assert.equal(m2.vida, 100 - Math.round(26 * 1.75 * 0.25))
 })
 
 test('monstro morto não ataca de volta', () => {
   const h = novoHeroi(LONGA)
   const m = novoMonstro({ vida: 5 })
-  resolverTurno(h, m, ACAO.ATACAR, INTENCAO.ATAQUE, semSorte)
+  turno(h, m, 'atacar', INTENCAO.ATAQUE)
   assert.equal(m.vivo, false)
   assert.equal(h.vida, 150)
-})
-
-test('poção com vida cheia não gasta o turno', () => {
-  const h = novoHeroi()
-  h.ganharPocoes(1)
-  const { turnoConsumido } = resolverTurno(h, novoMonstro(), ACAO.POCAO, INTENCAO.ATAQUE, semSorte)
-  assert.equal(turnoConsumido, false)
-  assert.equal(h.vida, h.vidaMaxima)
 })
 
 test('poções custam o preço certo (bug do original cobrava 1 moeda cada)', () => {
@@ -166,22 +165,21 @@ test('treino aumenta ataque ou vida máxima', () => {
   assert.equal(treinar(h, 'ataque').ok, false)
 })
 
-test('dungeon gerada tem 3 áreas, chefe e números da tabela', () => {
+test('dungeon gerada tem chefe ao lado da saída e números da tabela', () => {
   const d = gerarDungeon(2, criarAleatorio(42))
-  assert.equal(d.areas.length, DUNGEON.areas)
   assert.equal(d.chefe.chefe, true)
   assert.equal(d.chefe.vidaMaxima, DUNGEON.chefe(2).vida)
-  for (const area of d.areas) {
-    assert.ok(area.monstros.length <= DUNGEON.monstrosPorArea[1])
-    for (const m of area.monstros) assert.equal(m.ataque, DUNGEON.monstro(2).ataque)
-  }
+  assert.equal(Math.abs(d.chefe.x - d.saida.x) + Math.abs(d.chefe.y - d.saida.y), 1)
+  assert.equal(d.monstros.length, DUNGEON.monstros(2) + 1)
+  for (const m of d.monstros.filter((m) => !m.chefe)) assert.equal(m.ataque, DUNGEON.monstro(2).ataque)
 })
 
 test('mesma semente gera a mesma dungeon', () => {
   const a = gerarDungeon(3, criarAleatorio(7))
   const b = gerarDungeon(3, criarAleatorio(7))
   assert.equal(a.nome, b.nome)
-  assert.deepEqual(a.areas.map((x) => x.monstros.length), b.areas.map((x) => x.monstros.length))
+  assert.deepEqual([...a.mapa.tiles], [...b.mapa.tiles])
+  assert.deepEqual(a.monstros.map((m) => [m.x, m.y]), b.monstros.map((m) => [m.x, m.y]))
 })
 
 test('salvar e carregar o herói mantém tudo', () => {

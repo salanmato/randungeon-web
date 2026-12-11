@@ -16,7 +16,7 @@ async function loop() {
   while (true) {
     ui.limpar()
     ui.definirHeroi(null)
-    ui.esconderCombate()
+    ui.esconderMapa()
     ui.definirSubtitulo('Processo seletivo')
     await jogar(ui, criarAleatorio())
   }

@@ -8,9 +8,9 @@ export const TIPO = Object.freeze({
 })
 
 export const HABILIDADES = Object.freeze({
-  [TIPO.ADAGA]: 'Chance de 35% de atacar uma segunda vez',
-  [TIPO.ESCUDO]: 'Recebe 15% menos dano',
-  [TIPO.LONGA]: 'Chance de 20% de golpe crítico (dano x1,75)',
+  [TIPO.ADAGA]: 'Chance de 40% de atacar uma segunda vez',
+  [TIPO.ESCUDO]: 'Recebe 10% menos dano',
+  [TIPO.LONGA]: 'Chance de 25% de golpe crítico (dano x1,75)',
 })
 
 export const HEROI = Object.freeze({ vidaBase: 100, ataqueBase: 10, pocoesIniciais: 2 })
@@ -18,14 +18,14 @@ export const HEROI = Object.freeze({ vidaBase: 100, ataqueBase: 10, pocoesInicia
 export const COMBATE = Object.freeze({
   variacaoMin: 0.9, // todo dano varia entre 90% e 110%
   variacaoMax: 1.1,
-  chanceSegundoGolpe: 0.35, // Adaga
-  chanceCritico: 0.2, // Espada Longa
+  chanceSegundoGolpe: 0.4, // Adaga
+  chanceCritico: 0.25, // Espada Longa
   multCritico: 1.75,
-  reducaoEscudo: 0.85, // Espada e Escudo: recebe 85% do dano
+  reducaoEscudo: 0.9, // Espada e Escudo: recebe 90% do dano
   danoAtravesDaDefesa: 0.25, // quem se defende recebe só 25% do dano
   contraAtaque: 0.5, // defender um ataque devolve 50% do seu ataque
   multGolpePesado: 2, // chefes às vezes preparam um golpe pesado
-  curaPocao: 50,
+  curaPocao: 60,
 })
 
 export const PRECOS = Object.freeze({ pocao: 10, enfermaria: 20, treino: 15 })
@@ -87,11 +87,17 @@ export const CHEFES = [
 
 // Fórmulas que dependem do nível (n) da Dungeon. O simulador é nível 0.
 export const DUNGEON = Object.freeze({
-  areas: 3,
-  monstrosPorArea: [0, 3],
-  monstro: (n) => ({ vida: 20 * n + 10, ataque: 6 * n + 5 }),
-  chefe: (n) => ({ vida: 50 * n + 30, ataque: 10 * n + 8 }),
-  bau: (n) => ({ moedas: [5, 15 + 5 * n], pocoes: [0, 2] }),
+  // tamanho do mapa e quantas salas tentar cavar
+  mapa: (n) => ({ largura: 32 + 3 * n, altura: 20 + 2 * n, salas: 5 + n }),
+  raioVisao: 7,
+  monstros: (n) => 2 + n,
+  baus: (n) => 3 + Math.floor(n / 2),
+  armadilhas: (n) => 2 + n,
+  danoArmadilha: (n) => 5 + 3 * n,
+  chancePerceberArmadilha: 0.25, // por turno, para armadilhas a até 2 casas
+  monstro: (n) => ({ vida: 18 * n + 10, ataque: 5 * n + 5 }),
+  chefe: (n) => ({ vida: 50 * n + 30, ataque: 9 * n + 8 }),
+  bau: (n) => ({ moedas: [5, 15 + 5 * n], pocoes: [1, 2] }),
   recompensa: (n) => [40 + 10 * n, 60 + 15 * n],
 })
 

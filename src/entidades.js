@@ -37,13 +37,24 @@ export class Personagem {
 }
 
 export class Monstro extends Personagem {
-  constructor({ nome, genero, nivel, vida, ataque, chefe = false }) {
+  constructor({ nome, genero, nivel, vida, ataque, chefe = false, x = 0, y = 0 }) {
     super(nome, genero)
     this.nivel = nivel
     this._vidaMaxima = vida
     this.ataque = ataque
     this.chefe = chefe
     this.vida = vida
+    // no mapa
+    this.x = x
+    this.y = y
+    this.acordado = false // dorme até ver o herói
+    this.intencao = null // o que vai fazer no próximo turno (só quando está ao lado do herói)
+    this.ultimaPista = null // última posição em que viu o herói
+  }
+
+  // Letra usada no mapa: G de Goblin, T de Troll...
+  get letra() {
+    return this.chefe ? this.nome[0].toUpperCase() : this.nome[0].toLowerCase()
   }
 
   get vidaMaxima() {

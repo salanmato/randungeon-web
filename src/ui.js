@@ -6,6 +6,9 @@
 //   const sim = await ui.confirmar('Vamos lá?')
 
 import { INTENCAO } from './combate.js'
+import { DesenhoMapa } from './desenho.js'
+import { chave, distancia } from './mapa.js'
+import { COMANDO } from './motor.js'
 
 const MAX_MENSAGENS = 200
 
@@ -27,9 +30,10 @@ function barra(atual, maximo, classe) {
 }
 
 const DESCRICAO_INTENCAO = {
-  [INTENCAO.ATAQUE]: { texto: 'Vai atacar', classe: 'intencao-ataque' },
-  [INTENCAO.DEFESA]: { texto: 'Vai se defender', classe: 'intencao-defesa' },
-  [INTENCAO.GOLPE_PESADO]: { texto: 'Preparando GOLPE PESADO', classe: 'intencao-pesado' },
+  // os mesmos símbolos que aparecem no mapa
+  [INTENCAO.ATAQUE]: { texto: '! Vai atacar', classe: 'intencao-ataque' },
+  [INTENCAO.DEFESA]: { texto: '◆ Vai se defender', classe: 'intencao-defesa' },
+  [INTENCAO.GOLPE_PESADO]: { texto: '!! GOLPE PESADO', classe: 'intencao-pesado' },
 }
 
 export class Interface {
@@ -39,11 +43,15 @@ export class Interface {
     this.ficha = $('#ficha')
     this.combate = $('#combate')
     this.subtitulo = $('#subtitulo')
+    this.palco = $('#palco')
+    this.areaMapa = $('#area-mapa')
+    this.desenho = new DesenhoMapa($('#mapa'))
     this.heroi = null
     this.atalhos = null
+    this.permitirRepetir = false
 
     document.addEventListener('keydown', (e) => {
-      if (!this.atalhos || e.target.tagName === 'INPUT' || e.repeat) return
+      if (!this.atalhos || e.target.tagName === 'INPUT' || (e.repeat && !this.permitirRepetir)) return
       const acao = this.atalhos[e.key]
       if (acao) {
         e.preventDefault()
@@ -194,22 +202,120 @@ export class Interface {
     )
   }
 
-  mostrarCombate(monstro, intencao) {
-    const info = DESCRICAO_INTENCAO[intencao]
-    const cabeca = el('div', 'combate-cabeca')
-    cabeca.append(el('h2', null, monstro.nome), el('span', `intencao ${info.classe}`, info.texto))
-    this.combate.replaceChildren(
-      cabeca,
-      barra(monstro.vida, monstro.vidaMaxima, monstro.chefe ? 'barra-chefe' : 'barra-monstro'),
-      el('p', 'combate-ataque', `Ataque ${monstro.ataque}${monstro.chefe ? ' · CHEFE' : ''}`),
-    )
-    this.combate.hidden = false
+  // ---------- mapa (dentro da Dungeon) ----------
+
+  mostrarMapa(estado) {
+    this.palco.classList.add('modo-mapa')
+    this.areaMapa.hidden = false
+    this.desenho.redimensionar()
+    this.atualizarMapa(estado)
     this.rolar()
   }
 
-  esconderCombate() {
+  atualizarMapa(estado) {
+    this.desenho.desenhar(estado)
+    this.mostrarInimigos(estado)
+    this.atualizarFicha()
+  }
+
+  esconderMapa() {
+    this.palco.classList.remove('modo-mapa')
+    this.areaMapa.hidden = true
     this.combate.hidden = true
     this.rolar()
+  }
+
+  // Espera o jogador escolher uma ação no mapa (teclado ou botões).
+  comandoDoMapa() {
+    return new Promise((resolve) => {
+      const fim = (comando) => {
+        this.atalhos = null
+        this.permitirRepetir = false
+        this.acoes.replaceChildren()
+        resolve(comando)
+      }
+      const mover = (dx, dy) => () => fim({ tipo: COMANDO.MOVER, dx, dy })
+      const defender = () => fim({ tipo: COMANDO.DEFENDER })
+      const pocao = () => fim({ tipo: COMANDO.POCAO })
+      const mochila = () => fim({ tipo: 'mochila' })
+      const h = this.heroi
+      const podeBeber = h.pocoes > 0 && !h.vidaCheia
+
+      const cima = mover(0, -1)
+      const baixo = mover(0, 1)
+      const esquerda = mover(-1, 0)
+      const direita = mover(1, 0)
+      this.atalhos = {
+        ArrowUp: cima, w: cima, W: cima,
+        ArrowDown: baixo, s: baixo, S: baixo,
+        ArrowLeft: esquerda, a: esquerda, A: esquerda,
+        ArrowRight: direita, d: direita, D: direita,
+        ' ': defender,
+        m: mochila, M: mochila,
+      }
+      if (podeBeber) this.atalhos.p = this.atalhos.P = pocao
+      this.permitirRepetir = true
+
+      const seta = (texto, rotulo, acao, area) => {
+        const b = el('button', 'botao seta', texto)
+        b.setAttribute('aria-label', rotulo)
+        b.style.gridArea = area
+        b.addEventListener('click', acao)
+        return b
+      }
+      const dpad = el('div', 'dpad')
+      dpad.append(
+        seta('▲', 'Andar para cima', cima, 'cima'),
+        seta('◀', 'Andar para a esquerda', esquerda, 'esq'),
+        seta('▼', 'Andar para baixo', baixo, 'baixo'),
+        seta('▶', 'Andar para a direita', direita, 'dir'),
+      )
+
+      const acao = (rotulo, tecla, fn, desabilitada = false) => {
+        const b = el('button', 'botao')
+        b.append(el('kbd', null, tecla), el('span', 'rotulo', rotulo))
+        b.disabled = desabilitada
+        b.addEventListener('click', fn)
+        return b
+      }
+      const extras = el('div', 'acoes-mapa')
+      extras.append(
+        acao('Defender', 'Espaço', defender),
+        acao(`Poção (${h.pocoes})`, 'P', pocao, !podeBeber),
+        acao('Mochila', 'M', mochila),
+      )
+      this.acoes.replaceChildren(dpad, extras)
+    })
+  }
+
+  // Painel lateral com os monstros à vista: vida e o que pretendem fazer.
+  mostrarInimigos(estado) {
+    const { mapa, monstros } = estado.dungeon
+    const vistos = monstros
+      .filter((m) => m.vivo && estado.visiveis.has(chave(mapa, m.x, m.y)))
+      .sort((a, b) => distancia(a, estado.pos) - distancia(b, estado.pos))
+      .slice(0, 4)
+
+    if (!vistos.length) {
+      this.combate.hidden = true
+      return
+    }
+    const itens = vistos.map((m) => {
+      const info = m.intencao
+        ? DESCRICAO_INTENCAO[m.intencao]
+        : { texto: m.acordado ? 'Se aproximando' : 'Dormindo', classe: 'intencao-neutra' }
+      const item = el('div', 'inimigo')
+      const cabeca = el('div', 'combate-cabeca')
+      cabeca.append(el('h4', null, `${m.letra} · ${m.nome}`), el('span', `intencao ${info.classe}`, info.texto))
+      item.append(
+        cabeca,
+        barra(m.vida, m.vidaMaxima, m.chefe ? 'barra-chefe' : 'barra-monstro'),
+        el('p', 'combate-ataque', `Ataque ${m.ataque}${m.chefe ? ' · CHEFE' : ''}`),
+      )
+      return item
+    })
+    this.combate.replaceChildren(el('h3', null, 'Inimigos à vista'), ...itens)
+    this.combate.hidden = false
   }
 
   limpar() {

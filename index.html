@@ -17,13 +17,28 @@
   </header>
 
   <main class="jogo">
-    <section class="palco" aria-label="Jogo">
-      <div id="combate" class="combate" hidden></div>
+    <section id="palco" class="palco" aria-label="Jogo">
+      <div id="area-mapa" class="area-mapa" hidden>
+        <div class="caixa-mapa"><canvas id="mapa" aria-label="Mapa da Dungeon"></canvas></div>
+        <p class="legenda">
+          <span><b>@</b> você</span>
+          <span><b class="l-perigo">!</b> vai atacar</span>
+          <span><b class="l-defesa">◆</b> vai defender</span>
+          <span><b class="l-pesado">!!</b> golpe pesado</span>
+          <span><b class="l-bau">$</b> baú</span>
+          <span><b class="l-perigo">^</b> armadilha</span>
+          <span><b class="l-saida">&gt;</b> saída</span>
+          <span class="l-teclas">Setas/WASD andam e atacam · Espaço defende · P poção · M mochila</span>
+        </p>
+      </div>
       <div id="log" class="log" aria-live="polite"></div>
       <div id="acoes" class="acoes"></div>
     </section>
 
-    <aside id="ficha" class="ficha" aria-label="Ficha do funcionário"></aside>
+    <aside class="lateral">
+      <section id="ficha" class="ficha" aria-label="Ficha do funcionário"></section>
+      <section id="combate" class="combate" aria-label="Inimigos à vista" hidden></section>
+    </aside>
   </main>
 
   <noscript>Este jogo precisa de JavaScript.</noscript>
